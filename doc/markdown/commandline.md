@@ -6,6 +6,8 @@
 (and if the framework is integrated into a client codebase which [**supplies its own `main()` entry point**](main.md) -
 the program should check the result of `shouldExit()` method after calling `run()` on a `doctest::Context` object
 and should exit - this is left up to the user).
+They also accept a bool value, same as bool options: `--list-test-cases` and `--list-test-cases=true` both enable
+the flag, and `=false` disables it. `context.setOption("list-test-cases", true)` uses the `=true` form.
 
 **Int/String options** - they require a value after the `=` sign - without spaces! For example: `--order-by=rand`.
 

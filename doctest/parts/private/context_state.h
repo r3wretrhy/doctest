@@ -36,6 +36,10 @@ struct ContextState : ContextOptions, TestRunStats, CurrentTestCaseStats {
     TraversalState traversal;
     Atomic<bool> shouldLogCurrentException;
 
+    // --exit alone. ContextOptions::exit is this OR any query flag, because both
+    // make shouldExit() true and a later parse has to tell them apart.
+    bool exit_option = false;
+
     void resetRunData();
 
     void finalizeTestCaseData();

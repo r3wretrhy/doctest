@@ -4186,6 +4186,10 @@ struct ContextState : ContextOptions, TestRunStats, CurrentTestCaseStats {
     TraversalState traversal;
     Atomic<bool> shouldLogCurrentException;
 
+    // --exit alone. ContextOptions::exit is this OR any query flag, because both
+    // make shouldExit() true and a later parse has to tell them apart.
+    bool exit_option = false;
+
     void resetRunData();
 
     void finalizeTestCaseData();
@@ -5734,7 +5738,7 @@ void Context::parseArgs(int argc, const char *const *argv, bool withDefaults) {
 
     DOCTEST_PARSE_AS_BOOL_OR_FLAG("success", "s", success, false);
     DOCTEST_PARSE_AS_BOOL_OR_FLAG("case-sensitive", "cs", case_sensitive, false);
-    DOCTEST_PARSE_AS_BOOL_OR_FLAG("exit", "e", exit, false);
+    DOCTEST_PARSE_AS_BOOL_OR_FLAG("exit", "e", exit_option, false);
     DOCTEST_PARSE_AS_BOOL_OR_FLAG("duration", "d", duration, false);
     DOCTEST_PARSE_AS_BOOL_OR_FLAG("minimal", "m", minimal, false);
     DOCTEST_PARSE_AS_BOOL_OR_FLAG("quiet", "q", quiet, false);
@@ -5755,45 +5759,18 @@ void Context::parseArgs(int argc, const char *const *argv, bool withDefaults) {
     DOCTEST_PARSE_AS_BOOL_OR_FLAG("no-skipped-summary", "nss", no_skipped_summary, false);
     DOCTEST_PARSE_AS_BOOL_OR_FLAG("no-time-in-output", "ntio", no_time_in_output, false);
 
-    if (withDefaults) {
-        p->help = false;
-        p->version = false;
-        p->count = false;
-        p->list_test_cases = false;
-        p->list_test_suites = false;
-        p->list_reporters = false;
-    }
-    if (parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "help") ||
-        parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "h") ||
-        parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "?")) {
+    // Same bool forms as other options, so Context::setOption("list-test-cases", true)
+    // (which passes -list-test-cases=true) is accepted. -? stays a bare flag.
+    DOCTEST_PARSE_AS_BOOL_OR_FLAG("help", "h", help, false);
+    DOCTEST_PARSE_AS_BOOL_OR_FLAG("version", "v", version, false);
+    DOCTEST_PARSE_AS_BOOL_OR_FLAG("count", "c", count, false);
+    DOCTEST_PARSE_AS_BOOL_OR_FLAG("list-test-cases", "ltc", list_test_cases, false);
+    DOCTEST_PARSE_AS_BOOL_OR_FLAG("list-test-suites", "lts", list_test_suites, false);
+    DOCTEST_PARSE_AS_BOOL_OR_FLAG("list-reporters", "lr", list_reporters, false);
+    if (parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "?"))
         p->help = true;
-        p->exit = true;
-    }
-    if (parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "version") ||
-        parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "v")) {
-        p->version = true;
-        p->exit = true;
-    }
-    if (parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "count") ||
-        parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "c")) {
-        p->count = true;
-        p->exit = true;
-    }
-    if (parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "list-test-cases") ||
-        parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "ltc")) {
-        p->list_test_cases = true;
-        p->exit = true;
-    }
-    if (parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "list-test-suites") ||
-        parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "lts")) {
-        p->list_test_suites = true;
-        p->exit = true;
-    }
-    if (parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "list-reporters") ||
-        parseFlag(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX "lr")) {
-        p->list_reporters = true;
-        p->exit = true;
-    }
+    p->exit = p->exit_option || p->help || p->version || p->count || p->list_test_cases || p->list_test_suites ||
+              p->list_reporters;
 }
 
 // allows the user to add procedurally to the filters from the command line
